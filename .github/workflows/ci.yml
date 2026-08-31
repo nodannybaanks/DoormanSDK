@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    name: Python + Rust + Swift parity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install package (editable)
+        run: python -m pip install -e ".[dev]"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Rust port
+        run: cargo build --release --manifest-path ports/rust/Cargo.toml
+
+      - name: Set up Swift
+        uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
+
+      - name: Build Swift port
+        run: |
+          swiftc -O ports/swift/main.swift \
+            ports/swift/canonical.swift \
+            ports/swift/sha256.swift \
+            ports/swift/gate.swift \
+            ports/swift/registry.swift \
+            -o ports/swift/doorman-gate
+
+      - name: Python unit tests
+        run: python -m pytest -q
+
+      - name: Cross-language parity demo
+        run: python ports/demo.py

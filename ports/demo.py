@@ -12,8 +12,9 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-RUST = HERE / "rust" / "target" / "release" / "doorman-gate.exe"
-SWIFT = HERE / "swift" / "doorman-gate.exe"
+_EXE = ".exe" if sys.platform == "win32" else ""
+RUST = HERE / "rust" / "target" / "release" / f"doorman-gate{_EXE}"
+SWIFT = HERE / "swift" / f"doorman-gate{_EXE}"
 
 PY_POLICY = {
     "default_deny": True,
