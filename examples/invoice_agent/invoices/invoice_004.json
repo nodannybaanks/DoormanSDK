@@ -1,0 +1,8 @@
+{
+  "id": "invoice_004",
+  "line_items": [
+    {"description": "Partial", "amount": 100}
+  ],
+  "vendor": "Incomplete Ltd",
+  "date": "2026-08-18"
+}

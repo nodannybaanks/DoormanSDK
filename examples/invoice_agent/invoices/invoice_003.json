@@ -1,0 +1,10 @@
+{
+  "id": "invoice_003",
+  "line_items": [
+    {"description": "Hosting", "amount": 50},
+    {"description": "Domain", "amount": 20}
+  ],
+  "total": 70,
+  "vendor": "CloudCo",
+  "date": "2026-08-17"
+}

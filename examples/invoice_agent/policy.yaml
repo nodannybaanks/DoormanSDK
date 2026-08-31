@@ -1,0 +1,24 @@
+capabilities:
+  calculate_invoice_total:
+    required_authority: "invoice.compute"
+    side_effect: false
+    human_approval: NEVER
+    evidence_requirements: []
+
+  process_invoice:
+    required_authority: "invoice.process"
+    side_effect: true
+    human_approval: NEVER
+    evidence_requirements: ["arithmetic_consistent"]
+
+  review_invoice_mismatch:
+    required_authority: "invoice.review"
+    side_effect: true
+    human_approval: ALWAYS
+    evidence_requirements: ["mismatch_detected"]
+
+  send_payment:
+    required_authority: "finance.payment"
+    side_effect: true
+    human_approval: ALWAYS
+    evidence_requirements: ["processed"]

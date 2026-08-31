@@ -1,0 +1,11 @@
+{
+  "id": "invoice_002",
+  "line_items": [
+    {"description": "Design", "amount": 100},
+    {"description": "Development", "amount": 200},
+    {"description": "Testing", "amount": 300}
+  ],
+  "total": 650,
+  "vendor": "Beta Inc",
+  "date": "2026-08-16"
+}

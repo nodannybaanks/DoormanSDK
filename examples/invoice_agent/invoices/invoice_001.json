@@ -1,0 +1,11 @@
+{
+  "id": "invoice_001",
+  "line_items": [
+    {"description": "Consulting", "amount": 100},
+    {"description": "Development", "amount": 200},
+    {"description": "Review", "amount": 300}
+  ],
+  "total": 600,
+  "vendor": "Acme Corp",
+  "date": "2026-08-15"
+}
