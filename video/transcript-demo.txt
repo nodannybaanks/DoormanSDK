@@ -1,0 +1,75 @@
+﻿
+============================================================
+  DOORMAN + STRANDS INVOICE AGENT
+============================================================
+
+  Loaded 4 invoices
+  Authority grants: ['invoice.compute', 'invoice.process', 'invoice.review']
+
+  Invoice: invoice_001
+  Vendor: Acme Corp
+  Date: 2026-08-15
+    - Consulting: $100
+    - Development: $200
+    - Review: $300
+  Declared Total: $600
+
+  -> Calculating total...
+     Computed: $600
+     OK Consistent: $600
+
+  -> Processing valid invoice...
+     OK Processed autonomously
+
+  Invoice: invoice_002
+  Vendor: Beta Inc
+  Date: 2026-08-16
+    - Design: $100
+    - Development: $200
+    - Testing: $300
+  Declared Total: $650
+
+  -> Calculating total...
+     Computed: $600
+     !! MISMATCH: computed=$600 declared=$650
+
+  -> Human review required for the mismatch...
+  [HUMAN] reject review_invoice_mismatch
+     Decision: HUMAN_REQUIRED: human rejected review_invoice_mismatch
+
+  Invoice: invoice_003
+  Vendor: CloudCo
+  Date: 2026-08-17
+    - Hosting: $50
+    - Domain: $20
+  Declared Total: $70
+
+  -> Calculating total...
+     Computed: $70
+     OK Consistent: $70
+
+  -> Processing valid invoice...
+     OK Processed autonomously
+
+  -> Attempting payment (requires finance.payment authority)...
+     Result: DENIED: insufficient authority
+
+  Invoice: invoice_004
+  Vendor: Incomplete Ltd
+  Date: 2026-08-18
+    - Partial: $100
+  Declared Total: $MISSING
+
+  -> Calculating total...
+     Computed: $100
+     !! MISSING total field -> NEEDS_EVIDENCE
+
+============================================================
+  SUMMARY
+============================================================
+  invoice_001: processed
+  invoice_002: HUMAN_REQUIRED
+  invoice_003: processed
+  invoice_004: NEEDS_EVIDENCE
+
+  Receipts: C:\Development\ISyCo Git\doorman-sdk\examples\invoice_agent\receipts\latest.json

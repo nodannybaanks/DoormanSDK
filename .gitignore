@@ -9,3 +9,6 @@ build/
 dist/
 examples/invoice_agent/receipts/
 evidence/*.log
+video/*.mp4
+video/build/
+video/.shitvid-runs/

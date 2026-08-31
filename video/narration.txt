@@ -1,0 +1,6 @@
+Most agents either ask humans too often, or act with too much implied authority.
+Doorman gives Strands agents an explicit decision boundary. Capability is not authority.
+Thirteen property tests include a native Strands workflow that pauses and resumes after a human response.
+The invoice agent processes valid work autonomously, asks a human about an arithmetic mismatch, denies payment without financial authority, and refuses to overclaim missing evidence.
+Every gated outcome leaves a sealed receipt showing authority, evidence, execution status, and result integrity.
+Human in the loop should mean the right human decision, not human in every loop.
