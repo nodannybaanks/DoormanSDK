@@ -12,3 +12,11 @@ evidence/*.log
 video/*.mp4
 video/build/
 video/.shitvid-runs/
+
+# cross-language ports build artifacts
+ports/rust/target/
+ports/swift/*.exe
+ports/swift/*.lib
+ports/swift/*.exp
+ports/swift/*.pdb
+ports/swift/*.o

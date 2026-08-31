@@ -1,6 +1,6 @@
 [project]
 name = "doorman"
-version = "0.1.0"
+version = "0.2.0"
 description = "A human-decision gate for Strands agents: capability is not authority"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,6 +15,9 @@ dev = [
     "pytest>=7.0",
     "pytest-cov>=4.0",
 ]
+
+[project.scripts]
+doorman = "doorman.cli:main"
 
 [build-system]
 requires = ["setuptools>=68.0", "wheel"]

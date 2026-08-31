@@ -48,6 +48,38 @@ class Evidence:
     value: Any
     status: EvidenceStatus
     source: str
+    kind: str = "generic"
+    integrity_hash: str = ""
+
+    def seal(self) -> "Evidence":
+        from .receipt import hash_value
+
+        self.integrity_hash = hash_value(
+            {
+                "key": self.key,
+                "value": self.value,
+                "status": self.status.value,
+                "source": self.source,
+                "kind": self.kind,
+            }
+        )
+        return self
+
+    def verify_integrity(self) -> bool:
+        from .receipt import hash_value
+
+        if not self.integrity_hash:
+            return False
+        expected = hash_value(
+            {
+                "key": self.key,
+                "value": self.value,
+                "status": self.status.value,
+                "source": self.source,
+                "kind": self.kind,
+            }
+        )
+        return self.integrity_hash == expected
 
 
 @dataclass
@@ -60,9 +92,19 @@ class ProposedAction:
 @dataclass
 class AuthorityContext:
     grants: set[str] = field(default_factory=set)
+    roles: set[str] = field(default_factory=set)
+    role_grants: set[str] = field(default_factory=set)
 
     def has_authority(self, authority: str) -> bool:
-        return authority in self.grants
+        return authority in self.grants or authority in self.role_grants
+
+    def resolve_roles(self, role_grants: dict[str, set[str]]) -> "AuthorityContext":
+        """Set the authorities each role grants, then return self."""
+        resolved: set[str] = set()
+        for role in self.roles:
+            resolved.update(role_grants.get(role, ()))
+        self.role_grants = resolved
+        return self
 
 
 @dataclass
@@ -87,6 +129,7 @@ class Receipt:
     result_hash: str | None = None
     timestamp: str = ""
     status: ReceiptStatus = ReceiptStatus.BLOCKED
+    prev_receipt_hash: str = ""
     integrity_hash: str = ""
 
 

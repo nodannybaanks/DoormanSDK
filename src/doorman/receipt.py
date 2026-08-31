@@ -32,8 +32,11 @@ def hash_value(value: Any) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
-def seal_receipt(receipt: Receipt) -> Receipt:
-    receipt.integrity_hash = hash_value(receipt_to_dict(receipt, include_integrity=False))
+def seal_receipt(receipt: Receipt, prev_receipt_hash: str | None = None) -> Receipt:
+    receipt.prev_receipt_hash = prev_receipt_hash or ""
+    receipt.integrity_hash = hash_value(
+        receipt_to_dict(receipt, include_integrity=False)
+    )
     return receipt
 
 
@@ -42,3 +45,31 @@ def verify_receipt(receipt: Receipt) -> bool:
         return False
     expected = hash_value(receipt_to_dict(receipt, include_integrity=False))
     return receipt.integrity_hash == expected
+
+
+def verify_receipt_chain(receipts: list[Receipt]) -> bool:
+    """Verify that every receipt is internally sealed and that consecutive
+    receipts link through ``prev_receipt_hash`` without gaps."""
+    previous: str | None = None
+    for receipt in receipts:
+        if not verify_receipt(receipt):
+            return False
+        if previous is not None and receipt.prev_receipt_hash != previous:
+            return False
+        previous = receipt.integrity_hash
+    return True
+
+
+def build_ledger(
+    receipts: list[Receipt],
+    *,
+    start: str | None = None,
+) -> list[Receipt]:
+    """Return a NEW list where each receipt is sealed chained to the previous."""
+    out: list[Receipt] = []
+    previous = start
+    for receipt in receipts:
+        sealed = seal_receipt(receipt, prev_receipt_hash=previous)
+        out.append(sealed)
+        previous = sealed.integrity_hash
+    return out

@@ -1,0 +1,38 @@
+{
+  "protocol": "doorman.protocol/1",
+  "description": "Cross-language contract for the Doorman gate. Engine != Host != Bridge.",
+  "transport": {
+    "encoding": "utf-8",
+    "input": "ONE line of JSON on stdin",
+    "output": "ONE line of JSON on stdout (the LAST line; log lines go to stderr)",
+    "timeout_s": 60
+  },
+  "operations": ["gate.evaluate", "registry.discover", "receipt.verify"],
+  "request": {
+    "operation": "gate.evaluate",
+    "policy": {"capabilities": {}},
+    "action": {"capability_name": "", "arguments": {}},
+    "authority": ["finance.payment"],
+    "evidence": {"key": {"kind": "invoice", "value": {}, "status": "DEMONSTRATED", "source": "parsed_document", "hash": ""}},
+    "human_decision": null
+  },
+  "response": {
+    "protocol": "doorman.protocol/1",
+    "runtime": "python|rust|swift",
+    "status": "OK|DENY|FAIL",
+    "law_result": "PASS|FAIL",
+    "decision": "AUTO_EXECUTE|HUMAN_REQUIRED|DENIED|NEEDS_EVIDENCE|AMBIGUOUS",
+    "action": "execute|blocked|registry",
+    "receipt": {},
+    "echo": {"operation": "", "capability_name": ""}
+  },
+  "rules": [
+    "unknown capability or policy rule => DENIED (default deny)",
+    "missing required authority => DENIED",
+    "missing / non-demonstrated required evidence => NEEDS_EVIDENCE",
+    "missing required handler argument => AMBIGUOUS",
+    "human_approval=ALWAYS or CONDITIONAL hit => HUMAN_REQUIRED",
+    "else => AUTO_EXECUTE",
+    "a receipt.verify request returns status=OK, law_result=PASS|FAIL based on the sealed hash"
+  ]
+}

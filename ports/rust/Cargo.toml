@@ -1,0 +1,14 @@
+[package]
+name = "doorman-gate"
+version = "0.2.0"
+edition = "2021"
+description = "Doorman gate cross-language port (Rust) - capability is not authority"
+
+[[bin]]
+name = "doorman-gate"
+path = "src/main.rs"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"

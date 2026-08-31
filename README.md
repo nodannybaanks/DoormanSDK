@@ -88,9 +88,57 @@ interrupt/resume mechanism. See `tests/test_core.py` for a complete invocation.
 status, canonical result hash, and receipt integrity hash. `verify_receipt()`
 detects mutation. A model saying "done" is not execution evidence.
 
+## Policy hardening
+
+- Policies are validated against a JSON schema on load; an invalid policy
+  raises `PolicyValidationError` (see `validate_policy`).
+- **Default deny**: any capability not listed in the policy has no rule and is
+  `DENIED`.
+- **Roles**: `AuthorityContext(roles={...})` and a policy `roles:` map let a
+  role grant multiple authorities. `Gate` resolves roles during evaluation.
+- **Evidence integrity**: each `Evidence` carries its own SHA-256; a tampered
+  evidence value is treated as `NEEDS_EVIDENCE`.
+
+## Ledgers and idempotency
+
+- `build_ledger(receipts)` seals each receipt chained to the previous via
+  `prev_receipt_hash`; `verify_receipt_chain` detects gaps or reordering.
+- Re-executing the same `action_id` / `idempotency_key` returns a
+  `BLOCKED` duplicate receipt instead of running the side effect twice.
+
+## Wire protocol and cross-language ports
+
+The gate is runtime-agnostic: the same `gate.evaluate` request produces the
+same `decision` in Python, Rust and Swift. See [PROTOCOL.md](PROTOCOL.md).
+
+```powershell
+# parity check (builds are cached in ports/):
+py ports/demo.py
+```
+
+| port | build | binary |
+|---|---|---|
+| Python | `py -m pip install -e .` | `doorman gate` (stdin/stdout) |
+| Rust | `cargo build --release --manifest-path ports/rust/Cargo.toml` | `ports/rust/target/release/doorman-gate` |
+| Swift | `swiftc -O ports/swift/main.swift ports/swift/canonical.swift ports/swift/sha256.swift ports/swift/gate.swift ports/swift/registry.swift -o ports/swift/doorman-gate` | `ports/swift/doorman-gate` |
+
+Evidence/receipt integrity hashes use a shared canonical JSON + SHA-256 form,
+so a hash sealed in one language verifies in the others.
+
+## CLI
+
+```powershell
+doorman gate                       # one JSON line in, one out (wire protocol)
+doorman policy check policy.yaml   # validate a policy document
+doorman verify receipt.json        # verify a sealed receipt (or a chain)
+doorman ledger verify ledger.json  # verify a chain of receipts
+doorman registry                   # print the wire registry
+```
+
 ## Documentation
 
 - [Architecture](ARCHITECTURE.md)
+- [Wire protocol](PROTOCOL.md)
 - [Hackathon gate](HACKATHON_GATE.md)
 - [Claim audit](CLAIM_GATE.md)
 - [Demo script](DEMO.md)
