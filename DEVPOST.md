@@ -13,6 +13,10 @@ required.
 
 Professional Agents
 
+## Source Code
+
+https://github.com/DannyBaanks/doorman-sdk
+
 ## What It Does
 
 Doorman is a small SDK and policy layer for Strands agents. Before a selected
@@ -78,3 +82,10 @@ also makes failure states much easier to explain to humans.
 Application-specific policy validation, durable receipt stores, asynchronous
 approval channels, and an optional AgentCore deployment. These are future
 directions, not claims of the current prototype.
+
+## Submission Fields Still Requiring the Entrant
+
+- AWS Builder ID
+- Confirmation that the entrant/team is eligible under the jurisdiction rules
+- Public YouTube or Vimeo URL for the maximum-five-minute demo
+- Final Devpost form review and submission

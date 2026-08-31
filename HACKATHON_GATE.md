@@ -18,7 +18,7 @@ is not a source for this project.
 | Track | Everyday, Professional, or Good Neighbor | Professional Agents |
 | Required technology | New AI agent built with Strands Agents SDK | Implemented with public Strands hooks and interrupts |
 | New work | Built during Aug 10-Sep 14 submission period; disclose pre-existing work | Fresh project; disclosure included |
-| Repository | Public GitHub/GitLab/Bitbucket with source, assets, and setup | Local repo prepared; public URL pending publication |
+| Repository | Public GitHub/GitLab/Bitbucket with source, assets, and setup | Published: https://github.com/DannyBaanks/doorman-sdk |
 | License | MIT or Apache license file, visible on repository page | MIT file present |
 | README | Required | Present |
 | Architecture diagram | Required | Mermaid diagram present |
