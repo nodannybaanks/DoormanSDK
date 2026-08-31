@@ -2,8 +2,6 @@
 
 A human-decision gate for Strands agents.
 
-Hackathon repository: https://github.com/DannyBaanks/doorman-sdk
-
 Agents should not need humans for every step. They also should not infer their
 own authority.
 
