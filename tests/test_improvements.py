@@ -242,3 +242,60 @@ def test_wire_receipt_verify():
         "prev_receipt_hash": r.prev_receipt_hash, "integrity_hash": r.integrity_hash,
     }))
     assert handle_request({"operation": "receipt.verify", "receipt": payload})["valid"] is True
+
+
+# ---------------------------------------------------------------------------
+# Timeout -> TIMEOUT_DENIED
+# ---------------------------------------------------------------------------
+
+def test_human_timeout_denies():
+    policy = Policy.from_dict({"capabilities": {"approve": {
+        "required_authority": "invoice.approve", "side_effect": True,
+        "human_approval": "ALWAYS", "human_approval_timeout": 3600,
+    }}})
+    gate = Gate(policy)
+    authority = AuthorityContext({"invoice.approve"})
+    action = ProposedAction("approve", {"invoice_id": "1"})
+
+    assert gate.evaluate_declarative(action, authority, elapsed_s=60) == GateDecision.HUMAN_REQUIRED
+    assert gate.evaluate_declarative(action, authority, elapsed_s=3600) == GateDecision.TIMEOUT_DENIED
+    assert gate.evaluate_declarative(action, authority, elapsed_s=7200) == GateDecision.TIMEOUT_DENIED
+
+
+# ---------------------------------------------------------------------------
+# Dynamic conditions (auto_execute_when)
+# ---------------------------------------------------------------------------
+
+def test_auto_execute_when_uses_argument_conditions():
+    policy = Policy.from_dict({"capabilities": {"pay": {
+        "required_authority": "finance.payment", "side_effect": True,
+        "auto_execute_when": [{"amount": {"lt": 500}}],
+    }}})
+    gate = Gate(policy)
+    authority = AuthorityContext({"finance.payment"})
+
+    assert gate.evaluate_declarative(ProposedAction("pay", {"amount": 100}), authority) == GateDecision.AUTO_EXECUTE
+    assert gate.evaluate_declarative(ProposedAction("pay", {"amount": 500}), authority) == GateDecision.HUMAN_REQUIRED
+    assert gate.evaluate_declarative(ProposedAction("pay", {"amount": 999}), authority) == GateDecision.HUMAN_REQUIRED
+
+
+# ---------------------------------------------------------------------------
+# Ledger replay anchoring (genesis)
+# ---------------------------------------------------------------------------
+
+def test_ledger_genesis_anchor_detects_replay():
+    @capability("add", "desc", False, "compute")
+    def add(a: int, b: int) -> int:
+        return a + b
+
+    gate = Gate(Policy.from_dict({"capabilities": {"add": {"required_authority": "compute"}}}))
+    r1 = gate.execute_and_receipt(ProposedAction("add", {"a": 1, "b": 2}), AuthorityContext({"compute"}))
+    r2 = gate.execute_and_receipt(ProposedAction("add", {"a": 3, "b": 4}), AuthorityContext({"compute"}))
+
+    genesis = "agent-session-abc123"
+    ledger = build_ledger([r1, r2], genesis=genesis)
+    assert ledger[0].prev_receipt_hash == genesis
+    assert verify_receipt_chain(ledger, genesis=genesis)
+
+    # wrong genesis -> the same chain replayed with a different anchor fails
+    assert not verify_receipt_chain(ledger, genesis="other-session")

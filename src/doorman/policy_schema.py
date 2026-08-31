@@ -75,6 +75,23 @@ def validate_policy(data: Any) -> List[str]:
         ra = rule.get("required_arguments", [])
         if not isinstance(ra, list) or not all(isinstance(x, str) for x in ra):
             errors.append(f"capability '{name}': 'required_arguments' must be a list of strings")
+        if rule.get("human_approval_timeout") is not None:
+            if not isinstance(rule.get("human_approval_timeout"), (int, float)):
+                errors.append(f"capability '{name}': 'human_approval_timeout' must be a number (seconds)")
+        aew = rule.get("auto_execute_when", [])
+        if not isinstance(aew, list):
+            errors.append(f"capability '{name}': 'auto_execute_when' must be a list")
+        for cond in aew:
+            if not isinstance(cond, dict):
+                errors.append(f"capability '{name}': each auto_execute_when condition must be an object")
+                continue
+            for field, ops in cond.items():
+                if not isinstance(ops, dict) or not ops:
+                    errors.append(f"capability '{name}': condition on '{field}' must be a non-empty {op: {value}} map")
+                    continue
+                for op in ops:
+                    if op not in ("lt", "le", "gt", "ge", "eq", "ne"):
+                        errors.append(f"capability '{name}': unknown operator '{op}' in condition on '{field}'")
 
     return errors
 

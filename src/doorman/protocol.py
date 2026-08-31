@@ -26,7 +26,7 @@ from .gate import Gate
 from .receipt import hash_value, seal_receipt
 
 PROTOCOL = "doorman.protocol/1"
-OPERATIONS = ["gate.evaluate", "registry.discover", "receipt.verify"]
+OPERATIONS = ["gate.evaluate", "registry.discover", "receipt.verify", "canonical.hash"]
 
 
 def build_policy(request_policy: dict[str, Any] | None) -> Policy:
@@ -83,7 +83,9 @@ def evaluate_wire(
         arguments=request.get("arguments", {}),
         caller_context=request.get("caller_context", {}) or {},
     )
-    decision = gate.evaluate_declarative(action, authority, evidence)
+    decision = gate.evaluate_declarative(
+        action, authority, evidence, elapsed_s=request.get("elapsed_s")
+    )
     rule = policy.get_rule(action.capability_name)
 
     action_out = "execute" if decision == GateDecision.AUTO_EXECUTE else "blocked"
@@ -119,20 +121,28 @@ def registry_discover() -> dict[str, Any]:
 
 
 def verify_wire(request: dict[str, Any]) -> dict[str, Any]:
+    from .receipt import verify_receipt_chain
+
+    genesis = request.get("genesis")
+    if request.get("receipts") is not None:
+        items = request.get("receipts") or []
+        try:
+            receipts = [_receipt_from_dict(item) for item in items]
+        except Exception:
+            return _verify_fail("malformed receipt chain")
+        valid = verify_receipt_chain(receipts, genesis=genesis)
+        return _verify_result(valid)
+
     payload = request.get("receipt") or {}
     try:
         receipt = _receipt_from_dict(payload)
     except Exception:
-        return {
-            "protocol": PROTOCOL,
-            "runtime": "python",
-            "status": "FAIL",
-            "law_result": "FAIL",
-            "action": "verify",
-            "valid": False,
-            "echo": {"operation": "receipt.verify"},
-        }
+        return _verify_fail("malformed receipt")
     valid = _verify_receipt_dict(receipt)
+    return _verify_result(valid)
+
+
+def _verify_result(valid: bool) -> dict[str, Any]:
     return {
         "protocol": PROTOCOL,
         "runtime": "python",
@@ -140,6 +150,19 @@ def verify_wire(request: dict[str, Any]) -> dict[str, Any]:
         "law_result": "PASS" if valid else "FAIL",
         "action": "verify",
         "valid": valid,
+        "echo": {"operation": "receipt.verify"},
+    }
+
+
+def _verify_fail(message: str) -> dict[str, Any]:
+    return {
+        "protocol": PROTOCOL,
+        "runtime": "python",
+        "status": "FAIL",
+        "law_result": "FAIL",
+        "action": "verify",
+        "valid": False,
+        "message": message,
         "echo": {"operation": "receipt.verify"},
     }
 
@@ -235,7 +258,25 @@ def handle_request(request: dict[str, Any]) -> dict[str, Any]:
         return registry_discover()
     if operation == "receipt.verify":
         return verify_wire(request)
+    if operation == "canonical.hash":
+        return hash_wire(request)
     return evaluate_wire(request)
+
+
+def hash_wire(request: dict[str, Any]) -> dict[str, Any]:
+    from .receipt import canonical_json
+
+    value = request.get("value")
+    return {
+        "protocol": PROTOCOL,
+        "runtime": "python",
+        "status": "OK",
+        "law_result": "PASS",
+        "action": "hash",
+        "hash": hash_value(value),
+        "canonical": canonical_json(value),
+        "echo": {"operation": "canonical.hash"},
+    }
 
 
 def run_stdin() -> int:

@@ -21,6 +21,8 @@ class PolicyRule:
     evidence_requirements: list[str] = field(default_factory=list)
     human_approval_when: dict[str, Any] = field(default_factory=dict)
     required_arguments: list[str] = field(default_factory=list)
+    human_approval_timeout: float | None = None
+    auto_execute_when: list[dict[str, dict[str, Any]]] = field(default_factory=list)
 
 
 @dataclass
@@ -57,6 +59,8 @@ class Policy:
                 evidence_requirements=list(rule_data.get("evidence_requirements", []) or []),
                 human_approval_when=dict(rule_data.get("human_approval_when", {}) or {}),
                 required_arguments=list(rule_data.get("required_arguments", []) or []),
+                human_approval_timeout=rule_data.get("human_approval_timeout"),
+                auto_execute_when=list(rule_data.get("auto_execute_when", []) or []),
             )
         return policy
 

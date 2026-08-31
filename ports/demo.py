@@ -70,6 +70,50 @@ CASES = [
         "capability_name": "pay", "arguments": {"amount": 100},
         "authority": [], "roles": ["finance"],
     }),
+    ("timeout_below", {
+        "operation": "gate.evaluate", "policy": {
+            **PY_POLICY,
+            "capabilities": {**PY_POLICY["capabilities"], "approve_timeout": {
+                "required_authority": "invoice.approve", "side_effect": True,
+                "human_approval": "ALWAYS", "human_approval_timeout": 3600,
+            }},
+        },
+        "capability_name": "approve_timeout", "arguments": {"invoice_id": "1"},
+        "authority": ["invoice.approve"], "elapsed_s": 60,
+    }),
+    ("timeout_exceeded", {
+        "operation": "gate.evaluate", "policy": {
+            **PY_POLICY,
+            "capabilities": {**PY_POLICY["capabilities"], "approve_timeout": {
+                "required_authority": "invoice.approve", "side_effect": True,
+                "human_approval": "ALWAYS", "human_approval_timeout": 3600,
+            }},
+        },
+        "capability_name": "approve_timeout", "arguments": {"invoice_id": "1"},
+        "authority": ["invoice.approve"], "elapsed_s": 3600,
+    }),
+    ("dynamic_condition_pass", {
+        "operation": "gate.evaluate", "policy": {
+            **PY_POLICY,
+            "capabilities": {**PY_POLICY["capabilities"], "small_pay": {
+                "required_authority": "finance.payment", "side_effect": True,
+                "auto_execute_when": [{"amount": {"lt": 500}}],
+            }},
+        },
+        "capability_name": "small_pay", "arguments": {"amount": 100},
+        "authority": ["finance.payment"],
+    }),
+    ("dynamic_condition_fail", {
+        "operation": "gate.evaluate", "policy": {
+            **PY_POLICY,
+            "capabilities": {**PY_POLICY["capabilities"], "small_pay": {
+                "required_authority": "finance.payment", "side_effect": True,
+                "auto_execute_when": [{"amount": {"lt": 500}}],
+            }},
+        },
+        "capability_name": "small_pay", "arguments": {"amount": 999},
+        "authority": ["finance.payment"],
+    }),
 ]
 
 
@@ -132,6 +176,24 @@ def main() -> int:
         status = "OK " if ok else "FAIL"
         print(f"[{status}] {label:22} decisions={decisions}")
         failures += 0 if ok else 1
+
+    # Canonical JSON / SHA-256 parity over a complex nested object (#1)
+    complex_value = {
+        "nested": {"z": [1, 2, {"k": "v"}], "a": True, "b": False},
+        "str": "héllo wörld \"quoted\" \\ slash\nnewline",
+        "num": 3.14,
+        "int": -42,
+        "null": None,
+    }
+    hashes = {}
+    for name, cmd in engines.items():
+        hashes[name] = run_engine(cmd, {
+            "operation": "canonical.hash", "value": complex_value,
+        })["hash"]
+    ok = len(set(hashes.values())) == 1
+    status = "OK " if ok else "FAIL"
+    print(f"[{status}] canonical_hash_parity  hashes_agree={ok}")
+    failures += 0 if ok else 1
 
     print("ALL LANGUAGES AGREE" if failures == 0 else f"{failures} mismatches")
     return 0 if failures == 0 else 1

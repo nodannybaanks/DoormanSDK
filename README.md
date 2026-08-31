@@ -79,6 +79,7 @@ interrupt/resume mechanism. See `tests/test_core.py` for a complete invocation.
 | `DENIED` | Required authority is absent |
 | `NEEDS_EVIDENCE` | Required demonstrated evidence is absent |
 | `AMBIGUOUS` | Required action input is unclear |
+| `TIMEOUT_DENIED` | A pending human decision expired before approval |
 
 ## Evidence
 
@@ -96,11 +97,17 @@ detects mutation. A model saying "done" is not execution evidence.
   role grant multiple authorities. `Gate` resolves roles during evaluation.
 - **Evidence integrity**: each `Evidence` carries its own SHA-256; a tampered
   evidence value is treated as `NEEDS_EVIDENCE`.
+- **Approval timeout**: `human_approval_timeout` on a rule makes a pending
+  human decision expire to `TIMEOUT_DENIED` (pass `elapsed_s` to the gate).
+- **Dynamic context**: `auto_execute_when: [{"amount": {"lt": 500}}]` declares
+  that only actions satisfying the conditions auto-execute; otherwise the
+  action is `HUMAN_REQUIRED`. Operators: `lt`, `le`, `gt`, `ge`, `eq`, `ne`.
 
 ## Ledgers and idempotency
 
-- `build_ledger(receipts)` seals each receipt chained to the previous via
-  `prev_receipt_hash`; `verify_receipt_chain` detects gaps or reordering.
+- `build_ledger(receipts, genesis="...")` seals each receipt chained to the
+  previous via `prev_receipt_hash`; `verify_receipt_chain(receipts, genesis=...)`
+  detects gaps, reordering, or replay with a wrong genesis anchor.
 - Re-executing the same `action_id` / `idempotency_key` returns a
   `BLOCKED` duplicate receipt instead of running the side effect twice.
 

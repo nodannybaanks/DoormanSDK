@@ -20,6 +20,28 @@ from .policy import Policy
 from .receipt import hash_value, seal_receipt
 
 
+def _compare(value: object, value_num: float | None, op: str, expected: object) -> bool:
+    if op == "eq":
+        return value == expected
+    if op == "ne":
+        return value != expected
+    if value_num is None:
+        return False
+    try:
+        expected_num = float(expected)
+    except (TypeError, ValueError):
+        return False
+    if op == "lt":
+        return value_num < expected_num
+    if op == "le":
+        return value_num <= expected_num
+    if op == "gt":
+        return value_num > expected_num
+    if op == "ge":
+        return value_num >= expected_num
+    return False
+
+
 class Gate:
     def __init__(self, policy: Policy):
         self.policy = policy
@@ -39,6 +61,7 @@ class Gate:
         action: ProposedAction,
         authority: AuthorityContext,
         evidence: dict[str, Evidence] | None = None,
+        elapsed_s: float | None = None,
     ) -> GateDecision:
         evidence = evidence if evidence is not None else {}
         self._resolve_authority(authority)
@@ -67,11 +90,18 @@ class Gate:
                 return GateDecision.NEEDS_EVIDENCE
 
         if rule.human_approval == "ALWAYS":
+            if self._timed_out(rule, elapsed_s):
+                return GateDecision.TIMEOUT_DENIED
             return GateDecision.HUMAN_REQUIRED
 
         if rule.human_approval == "CONDITIONAL":
             if self._conditional_requires_human(action, rule, evidence):
+                if self._timed_out(rule, elapsed_s):
+                    return GateDecision.TIMEOUT_DENIED
                 return GateDecision.HUMAN_REQUIRED
+
+        if rule.auto_execute_when and not self._auto_execute_conditions(action, rule):
+            return GateDecision.HUMAN_REQUIRED
 
         return GateDecision.AUTO_EXECUTE
 
@@ -80,6 +110,7 @@ class Gate:
         action: ProposedAction,
         authority: AuthorityContext,
         evidence: dict[str, Evidence] | None = None,
+        elapsed_s: float | None = None,
     ) -> GateDecision:
         """Policy-only evaluation that does not depend on the Python registry.
 
@@ -112,11 +143,18 @@ class Gate:
                 return GateDecision.NEEDS_EVIDENCE
 
         if rule.human_approval == "ALWAYS":
+            if self._timed_out(rule, elapsed_s):
+                return GateDecision.TIMEOUT_DENIED
             return GateDecision.HUMAN_REQUIRED
 
         if rule.human_approval == "CONDITIONAL":
             if self._conditional_requires_human(action, rule, evidence):
+                if self._timed_out(rule, elapsed_s):
+                    return GateDecision.TIMEOUT_DENIED
                 return GateDecision.HUMAN_REQUIRED
+
+        if rule.auto_execute_when and not self._auto_execute_conditions(action, rule):
+            return GateDecision.HUMAN_REQUIRED
 
         return GateDecision.AUTO_EXECUTE
 
@@ -135,6 +173,28 @@ class Gate:
             if actual == expected:
                 return True
         return False
+
+    @staticmethod
+    def _timed_out(rule: "PolicyRule", elapsed_s: float | None) -> bool:
+        if elapsed_s is None or rule.human_approval_timeout is None:
+            return False
+        return elapsed_s >= rule.human_approval_timeout
+
+    @staticmethod
+    def _auto_execute_conditions(action: ProposedAction, rule: "PolicyRule") -> bool:
+        for cond in rule.auto_execute_when:
+            for field, ops in cond.items():
+                value = action.arguments.get(field)
+                if value is None:
+                    return False
+                try:
+                    value_num = float(value)
+                except (TypeError, ValueError):
+                    value_num = None
+                for op, expected in ops.items():
+                    if not _compare(value, value_num, op, expected):
+                        return False
+        return True
 
     def _is_ambiguous(self, action: ProposedAction, cap: CapabilityDefinition) -> bool:
         rule = self.policy.get_rule(action.capability_name)

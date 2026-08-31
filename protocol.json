@@ -21,7 +21,7 @@
     "runtime": "python|rust|swift",
     "status": "OK|DENY|FAIL",
     "law_result": "PASS|FAIL",
-    "decision": "AUTO_EXECUTE|HUMAN_REQUIRED|DENIED|NEEDS_EVIDENCE|AMBIGUOUS",
+    "decision": "AUTO_EXECUTE|HUMAN_REQUIRED|DENIED|NEEDS_EVIDENCE|AMBIGUOUS|TIMEOUT_DENIED",
     "action": "execute|blocked|registry",
     "receipt": {},
     "echo": {"operation": "", "capability_name": ""}

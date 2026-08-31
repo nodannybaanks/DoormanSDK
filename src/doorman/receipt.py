@@ -25,7 +25,16 @@ def receipt_to_dict(receipt: Receipt, *, include_integrity: bool = True) -> dict
 
 
 def canonical_json(value: Any) -> str:
-    return json.dumps(_json_value(value), sort_keys=True, separators=(",", ":"), default=str)
+    # ensure_ascii=False so non-ASCII is emitted as literal UTF-8, byte-for-byte
+    # matching the Rust and Swift ports (their canonical serializers do not
+    # escape non-ASCII). This keeps SHA-256 hashes identical across languages.
+    return json.dumps(
+        _json_value(value),
+        sort_keys=True,
+        separators=(",", ":"),
+        default=str,
+        ensure_ascii=False,
+    )
 
 
 def hash_value(value: Any) -> str:
@@ -47,10 +56,13 @@ def verify_receipt(receipt: Receipt) -> bool:
     return receipt.integrity_hash == expected
 
 
-def verify_receipt_chain(receipts: list[Receipt]) -> bool:
-    """Verify that every receipt is internally sealed and that consecutive
-    receipts link through ``prev_receipt_hash`` without gaps."""
-    previous: str | None = None
+def verify_receipt_chain(receipts: list[Receipt], genesis: str | None = None) -> bool:
+    """Verify that every receipt is internally sealed, consecutive receipts link
+    through ``prev_receipt_hash`` without gaps, and (when ``genesis`` is given)
+    the first receipt is anchored to that genesis value. The genesis is the
+    anti-replay anchor (e.g. an agent session id / nonce): a chain replayed
+    without the original genesis fails."""
+    previous: str | None = genesis
     for receipt in receipts:
         if not verify_receipt(receipt):
             return False
@@ -63,11 +75,13 @@ def verify_receipt_chain(receipts: list[Receipt]) -> bool:
 def build_ledger(
     receipts: list[Receipt],
     *,
-    start: str | None = None,
+    genesis: str | None = None,
 ) -> list[Receipt]:
-    """Return a NEW list where each receipt is sealed chained to the previous."""
+    """Return a NEW list where each receipt is sealed chained to the previous.
+    ``genesis`` anchors the first receipt (anti-replay): use an agent session
+    id or a fresh nonce so the chain cannot be replayed from a blank state."""
     out: list[Receipt] = []
-    previous = start
+    previous = genesis
     for receipt in receipts:
         sealed = seal_receipt(receipt, prev_receipt_hash=previous)
         out.append(sealed)

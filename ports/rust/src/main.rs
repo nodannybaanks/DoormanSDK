@@ -35,6 +35,19 @@ fn main() {
         "registry.discover" => registry::discover(),
         "gate.evaluate" => handle_evaluate(&request),
         "receipt.verify" => handle_verify(&request),
+        "canonical.hash" => {
+            let value = request.get("value").cloned().unwrap_or(Value::Null);
+            json!({
+                "protocol": "doorman.protocol/1",
+                "runtime": "rust",
+                "status": "OK",
+                "law_result": "PASS",
+                "action": "hash",
+                "hash": canonical::hash_value(&value),
+                "canonical": canonical::canonical(&value),
+                "echo": { "operation": "canonical.hash" },
+            })
+        }
         other => fail_json(&format!("unknown operation: {other}")),
     };
     println!("{}", serde_json::to_string(&response).unwrap());
@@ -77,6 +90,7 @@ fn handle_evaluate(request: &Value) -> Value {
         .and_then(Value::as_object)
         .cloned()
         .unwrap_or_default();
+    let elapsed_s = request.get("elapsed_s").and_then(Value::as_f64);
 
     let decision = gate::evaluate(
         &policy,
@@ -85,6 +99,7 @@ fn handle_evaluate(request: &Value) -> Value {
         &authority,
         &roles,
         &evidence,
+        elapsed_s,
     );
 
     let required_authority = policy
@@ -215,6 +230,32 @@ fn build_policy(value: Option<&Value>) -> gate::Policy {
                             a.iter()
                                 .filter_map(Value::as_str)
                                 .map(|s| s.to_string())
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    human_approval_timeout: rd
+                        .get("human_approval_timeout")
+                        .and_then(Value::as_f64),
+                    auto_execute_when: rd
+                        .get("auto_execute_when")
+                        .and_then(Value::as_array)
+                        .map(|arr| {
+                            arr.iter()
+                                .filter_map(|cond| {
+                                    let obj = cond.as_object()?;
+                                    let mut out: BTreeMap<String, BTreeMap<String, Value>> =
+                                        BTreeMap::new();
+                                    for (field, ops) in obj {
+                                        let mut m: BTreeMap<String, Value> = BTreeMap::new();
+                                        if let Some(om) = ops.as_object() {
+                                            for (op, val) in om {
+                                                m.insert(op.clone(), val.clone());
+                                            }
+                                        }
+                                        out.insert(field.clone(), m);
+                                    }
+                                    Some(out)
+                                })
                                 .collect()
                         })
                         .unwrap_or_default(),

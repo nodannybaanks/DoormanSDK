@@ -1,7 +1,7 @@
 use serde_json::Value;
 
 pub const CAPABILITIES: &[&str] = &["doorman.gate"];
-pub const OPERATIONS: &[&str] = &["gate.evaluate", "registry.discover", "receipt.verify"];
+pub const OPERATIONS: &[&str] = &["gate.evaluate", "registry.discover", "receipt.verify", "canonical.hash"];
 
 pub fn discover() -> Value {
     serde_json::json!({

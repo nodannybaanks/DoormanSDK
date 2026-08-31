@@ -9,6 +9,8 @@ struct Rule {
     let evidenceRequirements: [String]
     let humanApprovalWhen: [String: Any]
     let requiredArguments: [String]
+    let humanApprovalTimeout: Double?
+    let autoExecuteWhen: [[String: [String: Any]]]
 }
 
 struct Policy {
@@ -51,7 +53,8 @@ enum Gate {
         arguments: [String: Any],
         authority: [String],
         authorityRoles: [String],
-        evidence: [String: Any]
+        evidence: [String: Any],
+        elapsedS: Double?
     ) -> String {
         guard let rule = policy.rules[capabilityName] else { return "DENIED" }
 
@@ -80,7 +83,7 @@ enum Gate {
 
         switch rule.humanApproval {
         case "ALWAYS":
-            return "HUMAN_REQUIRED"
+            return timedOut(rule, elapsedS: elapsedS) ? "TIMEOUT_DENIED" : "HUMAN_REQUIRED"
         case "CONDITIONAL":
             for (key, expected) in rule.humanApprovalWhen {
                 let actual: Any?
@@ -91,12 +94,51 @@ enum Gate {
                     actual = arguments[key]
                 }
                 if let a = actual, equal(a, expected) {
-                    return "HUMAN_REQUIRED"
+                    return timedOut(rule, elapsedS: elapsedS) ? "TIMEOUT_DENIED" : "HUMAN_REQUIRED"
                 }
             }
             return "AUTO_EXECUTE"
         default:
-            return "AUTO_EXECUTE"
+            break
         }
+
+        if !rule.autoExecuteWhen.isEmpty && !autoExecuteConditions(arguments, rule: rule) {
+            return "HUMAN_REQUIRED"
+        }
+        return "AUTO_EXECUTE"
+    }
+
+    static func timedOut(_ rule: Rule, elapsedS: Double?) -> Bool {
+        guard let elapsed = elapsedS, let timeout = rule.humanApprovalTimeout else { return false }
+        return elapsed >= timeout
+    }
+
+    static func compare(_ value: Any, op: String, expected: Any) -> Bool {
+        switch op {
+        case "eq": return equal(value, expected)
+        case "ne": return !equal(value, expected)
+        default:
+            guard let v = (value as? NSNumber)?.doubleValue,
+                  let e = (expected as? NSNumber)?.doubleValue else { return false }
+            switch op {
+            case "lt": return v < e
+            case "le": return v <= e
+            case "gt": return v > e
+            case "ge": return v >= e
+            default: return false
+            }
+        }
+    }
+
+    static func autoExecuteConditions(_ arguments: [String: Any], rule: Rule) -> Bool {
+        for cond in rule.autoExecuteWhen {
+            for (field, ops) in cond {
+                guard let value = arguments[field] else { return false }
+                for (op, expected) in ops {
+                    if !compare(value, op: op, expected: expected) { return false }
+                }
+            }
+        }
+        return true
     }
 }

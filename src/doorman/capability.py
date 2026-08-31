@@ -22,6 +22,7 @@ class GateDecision(Enum):
     DENIED = "DENIED"
     NEEDS_EVIDENCE = "NEEDS_EVIDENCE"
     AMBIGUOUS = "AMBIGUOUS"
+    TIMEOUT_DENIED = "TIMEOUT_DENIED"
 
 
 class ReceiptStatus(Enum):

@@ -48,7 +48,9 @@ func buildPolicy(_ value: Any?) -> Policy {
                 humanApproval: (ruleData["human_approval"] as? String ?? "NEVER").uppercased(),
                 evidenceRequirements: ruleData["evidence_requirements"] as? [String] ?? [],
                 humanApprovalWhen: ruleData["human_approval_when"] as? [String: Any] ?? [:],
-                requiredArguments: ruleData["required_arguments"] as? [String] ?? []
+                requiredArguments: ruleData["required_arguments"] as? [String] ?? [],
+                humanApprovalTimeout: (ruleData["human_approval_timeout"] as? NSNumber)?.doubleValue,
+                autoExecuteWhen: (ruleData["auto_execute_when"] as? [[String: [String: Any]]]) ?? []
             )
             policy.rules[name] = rule
         }
@@ -69,13 +71,16 @@ func handleEvaluate(_ request: [String: Any]) -> [String: Any] {
     let roles = stringArray(request["roles"])
     let evidence = request["evidence"] as? [String: Any] ?? [:]
 
+    let elapsedS = (request["elapsed_s"] as? NSNumber)?.doubleValue
+
     let decision = Gate.evaluate(
         policy: policy,
         capabilityName: capabilityName,
         arguments: arguments,
         authority: authority,
         authorityRoles: roles,
-        evidence: evidence
+        evidence: evidence,
+        elapsedS: elapsedS
     )
 
     let rule = policy.rules[capabilityName]
@@ -138,6 +143,17 @@ case "gate.evaluate":
     emit(handleEvaluate(request))
 case "receipt.verify":
     emit(handleVerify(request))
+case "canonical.hash":
+    emit([
+        "protocol": "doorman.protocol/1",
+        "runtime": "swift",
+        "status": "OK",
+        "law_result": "PASS",
+        "action": "hash",
+        "hash": Canonical.hashValue(request["value"] ?? NSNull()),
+        "canonical": Canonical.stringify(request["value"] ?? NSNull()),
+        "echo": ["operation": "canonical.hash"],
+    ])
 default:
     emit(failJSON("unknown operation: \(operation)"))
 }

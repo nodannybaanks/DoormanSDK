@@ -14,6 +14,8 @@ pub struct Rule {
     pub evidence_requirements: Vec<String>,
     pub human_approval_when: Map<String, Value>,
     pub required_arguments: Vec<String>,
+    pub human_approval_timeout: Option<f64>,
+    pub auto_execute_when: Vec<BTreeMap<String, BTreeMap<String, Value>>>,
 }
 
 pub struct Policy {
@@ -64,6 +66,7 @@ pub fn evaluate(
     authority: &[String],
     authority_roles: &[String],
     evidence: &Map<String, Value>,
+    elapsed_s: Option<f64>,
 ) -> String {
     let rule = match policy.rules.get(capability_name) {
         Some(r) => r,
@@ -108,7 +111,12 @@ pub fn evaluate(
     }
 
     match rule.human_approval.as_str() {
-        "ALWAYS" => return "HUMAN_REQUIRED".to_string(),
+        "ALWAYS" => {
+            if timed_out(rule, elapsed_s) {
+                return "TIMEOUT_DENIED".to_string();
+            }
+            return "HUMAN_REQUIRED".to_string();
+        }
         "CONDITIONAL" => {
             for (key, expected) in rule.human_approval_when.iter() {
                 let actual = if let Some(stripped) = key.strip_prefix("evidence.") {
@@ -121,12 +129,64 @@ pub fn evaluate(
                 };
                 if let Some(a) = actual {
                     if value_equal(&a, expected) {
+                        if timed_out(rule, elapsed_s) {
+                            return "TIMEOUT_DENIED".to_string();
+                        }
                         return "HUMAN_REQUIRED".to_string();
                     }
                 }
             }
             return "AUTO_EXECUTE".to_string();
         }
-        _ => "AUTO_EXECUTE".to_string(),
+        _ => {}
     }
+
+    if !rule.auto_execute_when.is_empty() && !auto_execute_conditions(arguments, rule) {
+        return "HUMAN_REQUIRED".to_string();
+    }
+
+    "AUTO_EXECUTE".to_string()
+}
+
+fn timed_out(rule: &Rule, elapsed_s: Option<f64>) -> bool {
+    match (elapsed_s, rule.human_approval_timeout) {
+        (Some(elapsed), Some(timeout)) => elapsed >= timeout,
+        _ => false,
+    }
+}
+
+fn compare(value: &Value, op: &str, expected: &Value) -> bool {
+    match op {
+        "eq" => value == expected,
+        "ne" => value != expected,
+        _ => {
+            let (Some(v), Some(e)) = (value.as_f64(), expected.as_f64()) else {
+                return false;
+            };
+            match op {
+                "lt" => v < e,
+                "le" => v <= e,
+                "gt" => v > e,
+                "ge" => v >= e,
+                _ => false,
+            }
+        }
+    }
+}
+
+fn auto_execute_conditions(arguments: &Map<String, Value>, rule: &Rule) -> bool {
+    for cond in &rule.auto_execute_when {
+        for (field, ops) in cond.iter() {
+            let value = match arguments.get(field) {
+                Some(v) => v,
+                None => return false,
+            };
+            for (op, expected) in ops.iter() {
+                if !compare(value, op, expected) {
+                    return false;
+                }
+            }
+        }
+    }
+    true
 }

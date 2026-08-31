@@ -1,7 +1,7 @@
 import Foundation
 
 enum Registry {
-    static let operations = ["gate.evaluate", "registry.discover", "receipt.verify"]
+    static let operations = ["gate.evaluate", "registry.discover", "receipt.verify", "canonical.hash"]
     static let capabilities = ["doorman.gate"]
 
     static func discover() -> [String: Any] {

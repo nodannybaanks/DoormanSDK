@@ -19,7 +19,8 @@ convention **Engine != Host != Bridge**. The same request must produce the same
 |---|---|
 | `gate.evaluate` | Evaluate a proposed action -> a decision |
 | `registry.discover` | List supported operations and registered capabilities |
-| `receipt.verify` | Verify a sealed receipt by re-hashing it |
+| `receipt.verify` | Verify a sealed receipt or a chain (with optional genesis anchor) |
+| `canonical.hash` | Return the canonical SHA-256 of a value (cross-language parity probe) |
 
 ## `gate.evaluate` request
 
@@ -34,6 +35,8 @@ convention **Engine != Host != Bridge**. The same request must produce the same
         "required_authority": "finance.payment",
         "side_effect": true,
         "human_approval": "NEVER",
+        "human_approval_timeout": 3600,
+        "auto_execute_when": [{"amount": {"lt": 500}}],
         "evidence_requirements": ["validated"],
         "required_arguments": ["amount"],
         "human_approval_when": {"severity": "critical"}
@@ -44,6 +47,7 @@ convention **Engine != Host != Bridge**. The same request must produce the same
   "arguments": {"amount": 100},
   "authority": ["finance.payment"],
   "roles": [],
+  "elapsed_s": 60,
   "evidence": {
     "validated": {
       "kind": "invoice", "value": {"amount": 100},
@@ -63,7 +67,12 @@ convention **Engine != Host != Bridge**. The same request must produce the same
 5. `human_approval == ALWAYS` -> **HUMAN_REQUIRED**
 6. `human_approval == CONDITIONAL` and a `human_approval_when` condition hits
    -> **HUMAN_REQUIRED**
-7. otherwise -> **AUTO_EXECUTE**
+7. At steps 5-6, if `elapsed_s >= human_approval_timeout` ->
+   **TIMEOUT_DENIED** (the pending human decision expired)
+8. `auto_execute_when` conditions present but not all satisfied ->
+   **HUMAN_REQUIRED** (dynamic context check: e.g. only small amounts
+   auto-execute)
+9. otherwise -> **AUTO_EXECUTE**
 
 ## `gate.evaluate` response
 
@@ -88,11 +97,25 @@ Evidence and receipt integrity hashes use a canonical JSON form then SHA-256:
 
 - compact (`:`/`,`, no spaces)
 - object keys sorted lexicographically
+- non-ASCII emitted as literal UTF-8 (not `\uXXXX`)
 - strings escaped minimally; numbers/bools/null standard
 
-Python (`json.dumps(sort_keys=True, separators=(",", ":"))`), Rust
-(`serde_json` over a sorted map) and Swift (`Canonical`) produce identical
-bytes, so a hash sealed in one language verifies in the others.
+Python (`json.dumps(sort_keys=True, separators=(",", ":"), ensure_ascii=False)`),
+Rust (`serde_json` over a sorted map) and Swift (`Canonical`) produce identical
+bytes, so a hash sealed in one language verifies in the others. This is
+inspired by RFC 8785 (JSON Canonicalization Scheme) but does **not** claim
+strict RFC 8785 compliance (which would escape non-ASCII as `\uXXXX`); the
+guarantee here is byte-for-byte parity across the three ports, which
+`ports/demo.py` verifies for complex nested values via the `canonical.hash`
+operation.
+
+## Receipt chains and replay anchoring
+
+`receipt.verify` accepts either a single `receipt`, or a `receipts` array plus
+an optional `genesis` string. A chain is valid only if each receipt is sealed,
+consecutive receipts link through `prev_receipt_hash`, and (when `genesis` is
+given) the first receipt is anchored to it. Anchor the chain to an agent
+session id / fresh nonce so a chain replayed from a blank state fails.
 
 ## Reproduce parity
 

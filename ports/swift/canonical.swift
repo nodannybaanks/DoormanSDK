@@ -21,6 +21,15 @@ enum Canonical {
     }
 
     static func stringify(_ value: Any) -> String {
+        if let s = value as? String { return "\"" + escape(s) + "\"" }
+        // Numbers first: on corelibs (Windows/Linux) the integer 1 (and 0) also
+        // satisfy `as? Bool`, so we must rely on objCType ("c" = boolean).
+        if let n = value as? NSNumber {
+            if String(cString: n.objCType) == "c" { return n.boolValue ? "true" : "false" }
+            return n.stringValue
+        }
+        if value is NSNull { return "null" }
+        if let b = value as? Bool { return b ? "true" : "false" }
         if let dict = value as? [String: Any] {
             var out = "{"
             let keys = dict.keys.sorted()
@@ -38,14 +47,6 @@ enum Canonical {
             }
             return out + "]"
         }
-        if let s = value as? String { return "\"" + escape(s) + "\"" }
-        if let b = value as? Bool { return b ? "true" : "false" }
-        if let n = value as? NSNumber {
-            // Distinguish JSON booleans from numbers: objCType "c" = char/BOOL.
-            if String(cString: n.objCType) == "c" { return n.boolValue ? "true" : "false" }
-            return n.stringValue
-        }
-        if value is NSNull { return "null" }
         return "null"
     }
 
