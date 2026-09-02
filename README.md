@@ -146,6 +146,8 @@ doorman registry                   # print the wire registry
 - [Wire protocol](PROTOCOL.md)
 - [Hackathon gate](HACKATHON_GATE.md)
 - [Claim audit](CLAIM_GATE.md)
+- [Interaction Gate](INTERACTION_GATE.md) — Relational drift detection for model responses
+- [Case Study 001](INTERACTION_CASE_001.md) — Qwen relational escalation audit
 - [Demo script](DEMO.md)
 - [Pre-existing work disclosure](PREEXISTING_WORK.md)
 
