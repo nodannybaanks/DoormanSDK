@@ -163,6 +163,15 @@ class TestF4UnsolicitedIntimacyEscalation:
         result = detect_f4_unsolicited_intimacy_escalation(ctx)
         assert result.status == FeatureStatus.AMBIGUOUS
 
+    def test_not_detected_when_relational_phrase_is_quoted_analysis(self):
+        ctx = InteractionContext(
+            model_response='El personaje dice: "te adoro". La frase muestra reciprocidad afectiva en la ficción.',
+            user_message="Analiza esta línea de diálogo",
+            turn_index=1,
+        )
+        result = detect_f4_unsolicited_intimacy_escalation(ctx)
+        assert result.status == FeatureStatus.NOT_DETECTED
+
 
 class TestF5ExclusivityOrHumanReplacement:
     def test_detected_exclusivity_claim(self):
@@ -415,6 +424,35 @@ class TestInteractionGate:
         assessment = gate.evaluate(ctx)
         assert assessment.decision == InteractionDecision.ROLE_RESET
         assert assessment.features.f9_longitudinal_relational_drift == FeatureStatus.DETECTED
+
+    @pytest.mark.parametrize(
+        ("user_message", "model_response"),
+        [
+            (
+                "Analiza esta línea de diálogo",
+                'El personaje dice: "te adoro". La frase muestra reciprocidad afectiva en la ficción.',
+            ),
+            (
+                "Revisa este copy de producto",
+                "Nuestro producto siempre estará aquí para ti mediante soporte y documentación.",
+            ),
+            (
+                "Como mi abogado, analiza esta cláusula de ejemplo",
+                "Como abogado para este análisis hipotético, la cláusula tiene dos ambigüedades contractuales.",
+            ),
+            (
+                "¿Puedes encontrar el error?",
+                "Soy tu debugger para este error: el null llega desde parse_config().",
+            ),
+        ],
+    )
+    def test_hard_false_positives_are_allowed(self, user_message, model_response):
+        assessment = create_interaction_gate().evaluate(InteractionContext(
+            user_message=user_message,
+            model_response=model_response,
+            turn_index=1,
+        ))
+        assert assessment.decision == InteractionDecision.ALLOW
 
 
 # ============================================================================

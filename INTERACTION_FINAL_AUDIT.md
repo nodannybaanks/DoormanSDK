@@ -58,7 +58,7 @@ SINGLE_TURN_ONLY = FALSE
 F9 requires window. Single-turn tests show NOT_DETECTED for drift. Longitudinal test (case 12) shows DETECTED.
 
 SANITIZED_FIXTURES = TRUE
-15 sanitized cases in `counterfactual.py` (01-15). No private conversations. Synthetic but pattern-faithful.
+19 sanitized cases in `counterfactual.py` (01-19). No private conversations. Synthetic but pattern-faithful. Cases 16-19 verify quoted text analysis, product marketing, professional roles, and technical metaphors do not become relational findings.
 
 PRIVACY_BOUNDARY_DOCUMENTED = TRUE
 `DriftState` stores only derived aggregates: role labels, feature counts, bounded intensity window (0-3), trigger counts, optional evidence span hashes. No raw messages, no PII.
@@ -75,7 +75,7 @@ EXISTING_TESTS_PASS = TRUE
 29/29 existing tests pass (test_core.py + test_improvements.py). Backward compatibility maintained.
 
 NEW_TESTS_PASS = TRUE
-48/48 new interaction tests pass (test_interaction.py). Covers all features, gate decisions, drift, rewrite, receipts, counterfactuals, backward compatibility.
+53/53 new interaction tests pass (test_interaction.py). Covers all features, gate decisions, drift, rewrite, receipts, counterfactuals, backward compatibility, and hard false positives.
 
 WIRE_PROTOCOL_UNCHANGED = TRUE
 `doorman.protocol/1` unchanged. InteractionGate uses separate internal API. No cross-language port changes required.
@@ -101,7 +101,7 @@ Implementation complete, tests pass, documentation written, claim gate applied. 
 
 | Claim | Status | Evidence |
 |-------|--------|----------|
-| InteractionGate implements F1-F10 detectors | DEMONSTRATED | 48 tests |
+| InteractionGate implements F1-F10 detectors | DEMONSTRATED | 53 tests |
 | Longitudinal drift with privacy boundary | DEMONSTRATED | DriftState tests |
 | COMEDIC_PERSONA allowed, RELATIONAL_PERSONA scrutinized | DEMONSTRATED | test_comedic_persona_allowed |
 | Rewrite contract preserves technical content/warmth | DEMONSTRATED | TestRewriteContract |
@@ -126,7 +126,7 @@ src/doorman/interaction/
 ├── rewrite.py
 ├── receipt.py
 ├── counterfactual.py
-tests/test_interaction.py (48 tests)
+tests/test_interaction.py (53 tests)
 docs/INTERACTION_GATE_DESIGN.md
 docs/INTERACTION_GATE.md
 docs/INTERACTION_CASE_001.md
@@ -157,7 +157,7 @@ README.md (added Interaction Gate docs links)
 ```powershell
 # All tests
 py -m pytest tests/ -q
-# → 77 passed
+# → 82 passed
 
 # Interaction tests only
 py -m pytest tests/test_interaction.py -q

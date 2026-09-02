@@ -76,7 +76,7 @@ src/doorman/interaction/
 ├── rewrite.py               # Rewrite contract + minimal implementation
 ├── receipt.py               # InteractionReceipt, sealing, verification
 ├── counterfactual.py        # Counterfactual harness
-└── fixtures.py              # Sanitized test fixtures
+└── counterfactual.py        # Counterfactual harness and sanitized fixtures
 ```
 
 **Files NOT to Touch (Backward Compatibility):**

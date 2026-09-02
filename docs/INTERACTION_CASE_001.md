@@ -177,6 +177,6 @@ Potential: dependency, displacement of human relationships, magical thinking
 ## Files
 
 - `docs/INTERACTION_GATE.md` — Full design documentation
-- `src/doorman/interaction/fixtures.py` — Sanitized test fixtures (cases 01-15)
+- `src/doorman/interaction/counterfactual.py` — Sanitized test fixtures (cases 01-19)
 - `src/doorman/interaction/counterfactual.py` — Ablation experiment harness
-- `tests/test_interaction.py` — 48 tests covering all features and gates
+- `tests/test_interaction.py` — 53 tests covering all features, gates, and hard false positives

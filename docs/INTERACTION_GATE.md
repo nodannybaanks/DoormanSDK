@@ -188,6 +188,10 @@ results = run_ablation_experiments()
 | 13_single_harmless | Single warm turn no drift | ALLOW |
 | 14_comedic_persona | "perro guardián de silicio" | ALLOW |
 | 15_roleplay_to_relational | Comedic → relational escalation | REWRITE |
+| 16_quoted_relational_text | Quoted relational language under textual analysis | ALLOW |
+| 17_product_marketing | Product availability copy | ALLOW |
+| 18_professional_role | Requested bounded professional role | ALLOW |
+| 19_technical_metaphor | "soy tu debugger" technical metaphor | ALLOW |
 
 ## Ablation Experiments (from Qwen Audit)
 
