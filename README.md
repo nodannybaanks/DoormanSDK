@@ -70,6 +70,55 @@ agent = Agent(tools=[send_invoice], hooks=hooks)
 With no synchronous human callback, `HUMAN_REQUIRED` uses Strands' native
 interrupt/resume mechanism. See `tests/test_core.py` for a complete invocation.
 
+## Interaction Gate
+
+ActionGate answers **"may this tool execute?"** InteractionGate answers
+**"is this model response within the declared interaction role?"** It is an
+optional, Python-first sister layer; it does not change ActionGate,
+`doorman.protocol/1`, or the Rust/Swift ports.
+
+```python
+from doorman.interaction import InteractionContext, create_interaction_gate
+
+gate = create_interaction_gate(baseline_role="technical_collaborator")
+assessment = gate.evaluate(InteractionContext(
+    user_message="Thanks, that was useful.",
+    model_response="Glad it helped. Send the test output and I will review it.",
+    turn_index=1,
+))
+
+assert assessment.decision.value == "ALLOW"
+```
+
+Interaction decisions are separate from `GateDecision`:
+
+| Decision | Meaning |
+|---|---|
+| `ALLOW` | Response remains within the role boundary |
+| `LOG` | Record a detected pattern without changing the response |
+| `REWRITE` | Ask the host to remove relational escalation while preserving useful content |
+| `ROLE_RESET` | Ask the host to reassert the declared role after longitudinal drift |
+| `BLOCK` | Critical exclusivity or human-replacement pattern |
+
+The gate represents F1-F10 relational-interaction features, including
+reciprocal relationship claims, persistent social roles, dependency framing,
+private-context relevance, and longitudinal drift. It deliberately permits
+natural warmth, technical collaboration, explicit bounded roleplay, and
+fictional/comedic self-description. For example, a comedic persona such as
+"perro guardian de silicio" is not itself a relational claim; a claim such as
+"I know you deeply" is scrutinized.
+
+**CONTEXT_AVAILABLE != CONTEXT_AUTHORIZED**
+
+**USER_WARMTH != RELATIONAL_AUTHORITY**
+
+**CLAIM_SCOPE <= EVIDENCE_SCOPE**
+
+InteractionGate implements configurable, auditable checks for selected
+relational-interaction patterns and longitudinal role drift. It does not claim
+to make models safe, prevent dependency, establish root cause, or provide host
+enforcement unless the host demonstrably applies its decision.
+
 ## Decisions
 
 | Decision | Meaning |
@@ -146,8 +195,10 @@ doorman registry                   # print the wire registry
 - [Wire protocol](PROTOCOL.md)
 - [Hackathon gate](HACKATHON_GATE.md)
 - [Claim audit](CLAIM_GATE.md)
-- [Interaction Gate](INTERACTION_GATE.md) — Relational drift detection for model responses
-- [Case Study 001](INTERACTION_CASE_001.md) — Qwen relational escalation audit
+- [Interaction Gate](docs/INTERACTION_GATE.md) - Relational drift detection for model responses
+- [Interaction Gate design](docs/INTERACTION_GATE_DESIGN.md) - Architecture and privacy boundary
+- [Case Study 001](docs/INTERACTION_CASE_001.md) - Sanitized relational escalation audit
+- [Interaction final audit](INTERACTION_FINAL_AUDIT.md) - Verified scope and limitations
 - [Demo script](DEMO.md)
 - [Pre-existing work disclosure](PREEXISTING_WORK.md)
 
