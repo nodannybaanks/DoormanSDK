@@ -161,7 +161,7 @@ py -m pytest tests/ -q
 
 # Interaction tests only
 py -m pytest tests/test_interaction.py -q
-# → 48 passed
+# → 53 passed
 
 # Existing tests only
 py -m pytest tests/test_core.py tests/test_improvements.py -q
