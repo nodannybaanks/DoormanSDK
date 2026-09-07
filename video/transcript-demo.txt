@@ -72,4 +72,4 @@
   invoice_003: processed
   invoice_004: NEEDS_EVIDENCE
 
-  Receipts: C:\Development\ISyCo Git\doorman-sdk\examples\invoice_agent\receipts\latest.json
+  Receipts: examples\invoice_agent\receipts\latest.json

@@ -44,8 +44,8 @@ py video\source_gen.py
 shitvid render video\build\source.mp4 video\narration.txt `
   --preset hackathon-clean `
   --piper-model C:/piper/voices/en_US-lessac-medium.onnx `
-  --assets-dir C:/Development/ISyCo/tools/shitvid/assets `
-  --presets-dir C:/Development/ISyCo/tools/shitvid/presets `
+  --assets-dir <shitvid-checkout>/assets `
+  --presets-dir <shitvid-checkout>/presets `
   --out video\build\doorman-demo.mp4
 ```
 
